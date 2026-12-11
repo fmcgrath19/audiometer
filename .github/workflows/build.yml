@@ -1,0 +1,59 @@
+name: build
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Audiometer.sln
+
+      - name: Build
+        run: dotnet build Audiometer.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test tests/Audiometer.Tests -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+        env:
+          AUDIOMETER_RENDER_DIR: ${{ github.workspace }}/TestResults/charts
+
+      - name: Publish self-contained win-x64
+        run: >
+          dotnet publish src/Audiometer.App/Audiometer.App.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -o publish/AudiometerPrototype-win-x64
+
+      - name: Add guide and synthetic fixture to the package
+        shell: pwsh
+        run: |
+          Copy-Item docs/RUN_AND_TEST.md publish/AudiometerPrototype-win-x64/
+          Copy-Item -Recurse fixtures publish/AudiometerPrototype-win-x64/fixtures
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AudiometerPrototype-win-x64
+          path: publish/AudiometerPrototype-win-x64
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
+          retention-days: 30
