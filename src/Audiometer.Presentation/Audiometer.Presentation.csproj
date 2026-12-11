@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Audiometer.Domain\Audiometer.Domain.csproj" />
+    <ProjectReference Include="..\Audiometer.Output\Audiometer.Output.csproj" />
+    <ProjectReference Include="..\Audiometer.Storage\Audiometer.Storage.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>
