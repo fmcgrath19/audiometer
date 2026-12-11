@@ -119,7 +119,7 @@ public partial class MainWindow : Window
     {
         var pixel = plot.GetPlotPixelPosition(e);
         var c = plot.Plot.GetCoordinates(pixel);
-        _controller.SelectFromChart(ear, AudiogramGeometry.XToFrequency(c.X), c.Y);
+        _controller.SelectFromChart(ear, AudiogramGeometry.XToFrequency(c.X), AudiogramGeometry.YToLevel(c.Y));
     }
 
     // ---------------- Buttons ----------------
@@ -272,8 +272,9 @@ public partial class MainWindow : Window
         var state = _controller.Machine.State;
         TargetReadout.Text = $"{target.Ear.Label()}   {target.FrequencyHz} Hz   Level {target.Level}";
         var fresh = _controller.HasFreshValidPresentation ? "Valid presentation at this target: S / N available." : "No valid presentation at this target yet.";
-        DetailReadout.Text = $"{LevelScale.UnitLabel}. Digital gain: n/a in simulation (dBFS not defined). Route: {_adapter.RouteId}. " +
-                             $"Simulated ceiling at {target.FrequencyHz} Hz: {_controller.CeilingFor(target.FrequencyHz)}. {fresh}";
+        var ceiling = _controller.CeilingFor(target.FrequencyHz);
+        DetailReadout.Text = $"{LevelScale.UnitLabel}. Digital gain: n/a in simulation (dBFS not defined). Route: {_adapter.RouteId}.\n" +
+                             $"Maximum (simulated ceiling) at {target.FrequencyHz} Hz: {ceiling}. N (no response) is accepted only after presenting at {ceiling}. {fresh}";
 
         (ToneIndicatorText.Text, ToneIndicator.Background) = state switch
         {
@@ -284,9 +285,11 @@ public partial class MainWindow : Window
         };
 
         StatusText.Text = _controller.Status;
+        StatusText.Foreground = _controller.LastWasRefusal ? new SolidColorBrush(Color.FromRgb(0xB0, 0x00, 0x00)) : Brushes.Black;
+        StatusText.FontWeight = _controller.LastWasRefusal ? FontWeights.Bold : FontWeights.Normal;
         SessionLabel.Text = $"Session {_controller.Session.SessionId} (SYNTHETIC){(IsDirty ? " *unsaved" : string.Empty)}";
 
-        var highlight = new SolidColorBrush(Color.FromRgb(0xE6, 0x9F, 0x00));
+        var highlight = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20));
         RightBorder.BorderBrush = target.Ear == Ear.Right ? highlight : Brushes.Transparent;
         LeftBorder.BorderBrush = target.Ear == Ear.Left ? highlight : Brushes.Transparent;
 

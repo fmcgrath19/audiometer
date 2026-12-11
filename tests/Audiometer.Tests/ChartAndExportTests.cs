@@ -85,3 +85,29 @@ public class ChartAndExportTests
         Assert.Equal(expected, drawn);
     }
 }
+
+public class ChartOrientationTests
+{
+    [Fact]
+    public void Level_minus_10_is_drawn_above_0_and_120_is_at_the_bottom_after_rendering()
+    {
+        var plot = new ScottPlot.Plot();
+        AudiogramPlotter.Render(plot, new EarChartModel(Ear.Right, Array.Empty<ChartMark>(), Array.Empty<ChartSegment>()), TestTarget.Initial, active: true);
+        plot.GetImageBytes(520, 600, ScottPlot.ImageFormat.Png); // applies axis rules as a real render does
+
+        float PixelY(int level) => plot.GetPixel(new ScottPlot.Coordinates(0, AudiogramGeometry.LevelToY(level))).Y;
+        Assert.True(PixelY(-10) < PixelY(0));
+        Assert.True(PixelY(0) < PixelY(50));
+        Assert.True(PixelY(50) < PixelY(120));
+
+        var limits = plot.Axes.GetLimits();
+        Assert.True(AudiogramGeometry.YToLevel(limits.Top) <= -10);
+        Assert.True(AudiogramGeometry.YToLevel(limits.Bottom) >= 120);
+    }
+
+    [Fact]
+    public void Click_position_round_trips_to_level()
+    {
+        Assert.Equal(70, AudiogramGeometry.YToLevel(AudiogramGeometry.LevelToY(70)));
+    }
+}

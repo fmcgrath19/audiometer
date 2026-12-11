@@ -66,6 +66,31 @@
             </WrapPanel>
         </Border>
 
+        <!-- Symbol key -->
+        <Border DockPanel.Dock="Bottom" Padding="8,4" BorderBrush="#DDD" BorderThickness="0,1,0,0" Background="#FAFAFA">
+            <StackPanel>
+                <TextBlock FontWeight="Bold" Text="Symbol key (BSA style; please confirm)" Margin="0,0,0,2" />
+                <WrapPanel TextElement.FontSize="13">
+                    <WrapPanel.Resources>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,0,18,0" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                    </WrapPanel.Resources>
+                    <TextBlock><Run Text="O" Foreground="#D00000" FontWeight="Bold" FontSize="16" /> Right air conduction</TextBlock>
+                    <TextBlock><Run Text="X" Foreground="#0047C8" FontWeight="Bold" FontSize="16" /> Left air conduction</TextBlock>
+                    <TextBlock><Run Text="&#x2014;" FontWeight="Bold" /> Air conduction thresholds joined, solid line</TextBlock>
+                    <TextBlock><Run Text="O&#x2199;  X&#x2198;" FontWeight="Bold" FontSize="16" /> No response at maximum level (not joined)</TextBlock>
+                    <TextBlock Foreground="#555"><Run Text="&#x25B3;" FontWeight="Bold" FontSize="16" /> Bone conduction, unmasked (mastoid noted)*</TextBlock>
+                    <TextBlock Foreground="#555"><Run Text="[" Foreground="#D00000" FontWeight="Bold" FontSize="16" /> Right bone conduction, masked*</TextBlock>
+                    <TextBlock Foreground="#555"><Run Text="]" Foreground="#0047C8" FontWeight="Bold" FontSize="16" /> Left bone conduction, masked*</TextBlock>
+                    <TextBlock Foreground="#555"><Run Text="- - -" FontWeight="Bold" /> Bone conduction joined, broken line*</TextBlock>
+                    <TextBlock Foreground="#555"><Run Text="&#x25A1;" FontWeight="Bold" FontSize="16" /> Current target (not a result)</TextBlock>
+                    <TextBlock Foreground="#777" FontStyle="Italic">* Key only: bone conduction and masking are not active in Phase 1. Open O / X mean "masked if required" (BSA).</TextBlock>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
         <!-- Readout -->
         <Border DockPanel.Dock="Top" Padding="10,6">
             <DockPanel>

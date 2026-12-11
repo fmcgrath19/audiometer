@@ -45,6 +45,9 @@ public sealed class AudiometerController
 
     public string Status { get; private set; } = "Silent. Simulation — no audio.";
 
+    /// <summary>True when the last command was refused; the UI shows the status as a warning.</summary>
+    public bool LastWasRefusal { get; private set; }
+
     /// <summary>True if S/N would be accepted now (a fresh valid presentation at the current target).</summary>
     public bool HasFreshValidPresentation =>
         _lastAttempt is { IsValidCompleted: true } p && !_lastAttemptConsumed && !_movedSinceLastAttempt && p.Target == Target;
@@ -121,8 +124,8 @@ public sealed class AudiometerController
         var ceiling = CeilingFor(p.FrequencyHz);
         if (p.Level != ceiling)
         {
-            return Refuse($"No response can only be recorded at the presented ceiling ({ceiling} at {p.FrequencyHz} Hz). " +
-                          $"Last presentation was {p.Level}. Use \"Mark incomplete\" if testing stopped below the ceiling.");
+            return Refuse($"N not recorded: no response is only recorded at the maximum (simulated ceiling) level, {ceiling} at {p.FrequencyHz} Hz. " +
+                          $"You presented {p.Level}. Move down to {ceiling}, present again, then press N. Use \"Mark incomplete\" if testing stopped below the maximum.");
         }
 
         return CommitFrom(p, ResultStatus.NoResponse, p.Level, ceiling, "Simulated ceiling actually presented.");
@@ -261,17 +264,20 @@ public sealed class AudiometerController
         _lastAttempt = record;
         _lastAttemptConsumed = false;
         _movedSinceLastAttempt = false;
+        LastWasRefusal = record.Outcome != PresentationOutcome.Completed;
         Report(Machine.LastMessage ?? string.Empty);
     }
 
     private CommandResult Ok(string message)
     {
+        LastWasRefusal = false;
         Report(message);
         return CommandResult.Success(message);
     }
 
     private CommandResult Refuse(string message)
     {
+        LastWasRefusal = true;
         Report(message);
         return CommandResult.Refused(message);
     }

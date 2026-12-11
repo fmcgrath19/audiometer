@@ -74,4 +74,12 @@ public static class AudiogramGeometry
     public static double FrequencyToX(double hz) => Math.Log2(hz / ReferenceHz) * UnitsPerOctave;
 
     public static double XToFrequency(double x) => ReferenceHz * Math.Pow(2, x / UnitsPerOctave);
+
+    /// <summary>
+    /// Plot Y for a level. Levels are negated so that larger levels sit lower on the chart using a normal
+    /// (non-inverted) axis; this keeps -10 at the top and 120 at the bottom on every renderer.
+    /// </summary>
+    public static double LevelToY(double level) => -level;
+
+    public static double YToLevel(double y) => -y;
 }

@@ -25,5 +25,13 @@ Where the specification left room for interpretation, these choices were made. E
 11. **NAudio/WASAPI.** Deliberately not referenced in Phase 1, so the shipped binary contains no audio output path.
     The `IOutputAdapter` seam and `BenchProfile`/`FormatNegotiation` checks are where the later bench adapter fits.
 12. **No-response symbol.** Downward arrow, pointing down-left for the right ear and down-right for the left ear.
-13. **Target pointer.** Amber open square with dashed crosshair lines on the active chart only, distinct from the
-    red circles and blue crosses; the active chart also has an amber border and "ACTIVE" in its title.
+13. **Target pointer.** Dark grey open square with faint dashed crosshair lines on the active chart only, drawn
+    underneath committed marks so it never tints them; the active chart also has a dark border and "ACTIVE" in its title.
+14. **Chart orientation.** Levels are plotted negated on a normal axis (not an inverted axis), so -10 and 0 are at the
+    top and 120 at the bottom on every renderer. Tested by `ChartOrientationTests`.
+15. **Symbol key.** Shown under the charts in BSA style: O right and X left air conduction ("masked if required"),
+    no-response arrow, unmasked bone conduction triangle, masked bone conduction [ right and ] left, bone conduction
+    joined with broken lines. Bone conduction and masking symbols are a key only; those pathways are not active in
+    Phase 1. *To confirm:* the BSA 2018 Figure 5 symbol shapes, which could not be read from the PDF text.
+16. **N key feedback.** N is refused unless the presentation was at the simulated maximum for that frequency; the
+    refusal is shown in bold red in the status bar and the readout states the maximum for the current frequency.

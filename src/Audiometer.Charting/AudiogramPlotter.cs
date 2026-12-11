@@ -1,3 +1,4 @@
+using System.Globalization;
 using Audiometer.Domain;
 using ScottPlot;
 
@@ -8,11 +9,11 @@ public static class AudiogramPlotter
 {
     public static readonly Color GridColour = Color.FromHex("#5A5A5A");
     public static readonly Color MinorGridColour = Color.FromHex("#9A9A9A");
-    public static readonly Color RightColour = Color.FromHex("#C62828");
-    public static readonly Color LeftColour = Color.FromHex("#1565C0");
-    public static readonly Color TargetColour = Color.FromHex("#E69F00");
+    public static readonly Color RightColour = Color.FromHex("#D00000");
+    public static readonly Color LeftColour = Color.FromHex("#0047C8");
+    public static readonly Color TargetColour = Color.FromHex("#202020");
 
-    public const double MarkerSize = 14;
+    public const double MarkerSize = 15;
     private const double XPadding = 6;
 
     public static void Render(Plot plot, EarChartModel model, TestTarget? target, bool active, bool synthetic = true)
@@ -20,6 +21,7 @@ public static class AudiogramPlotter
         ArgumentNullException.ThrowIfNull(plot);
         ArgumentNullException.ThrowIfNull(model);
         plot.Clear();
+        plot.Axes.Rules.Clear();
         plot.FigureBackground.Color = Colors.White;
         plot.DataBackground.Color = Colors.White;
 
@@ -31,9 +33,31 @@ public static class AudiogramPlotter
 
         ConfigureAxes(plot);
 
+        // Target pointer first, so committed marks are always drawn on top in their own colour.
+        if (target is { } t && t.Ear == ear)
+        {
+            var tx = AudiogramGeometry.FrequencyToX(t.FrequencyHz);
+            var ty = AudiogramGeometry.LevelToY(t.Level);
+            var vline = plot.Add.VerticalLine(tx);
+            vline.Color = TargetColour.WithAlpha(0.45);
+            vline.LinePattern = LinePattern.Dashed;
+            vline.LineWidth = 1;
+            var hline = plot.Add.HorizontalLine(ty);
+            hline.Color = TargetColour.WithAlpha(0.45);
+            hline.LinePattern = LinePattern.Dashed;
+            hline.LineWidth = 1;
+            var pointer = plot.Add.Marker(tx, ty);
+            pointer.Shape = MarkerShape.OpenSquare;
+            pointer.Size = 28;
+            pointer.Color = TargetColour;
+            pointer.MarkerLineWidth = 2;
+        }
+
         foreach (var s in model.Segments)
         {
-            var line = plot.Add.Line(AudiogramGeometry.FrequencyToX(s.FromHz), s.FromLevel, AudiogramGeometry.FrequencyToX(s.ToHz), s.ToLevel);
+            var line = plot.Add.Line(
+                AudiogramGeometry.FrequencyToX(s.FromHz), AudiogramGeometry.LevelToY(s.FromLevel),
+                AudiogramGeometry.FrequencyToX(s.ToHz), AudiogramGeometry.LevelToY(s.ToLevel));
             line.LineColor = colour;
             line.LineWidth = 2;
             line.LinePattern = LinePattern.Solid;
@@ -42,7 +66,8 @@ public static class AudiogramPlotter
         foreach (var m in model.Marks)
         {
             var x = AudiogramGeometry.FrequencyToX(m.FrequencyHz);
-            var marker = plot.Add.Marker(x, m.Level);
+            var y = AudiogramGeometry.LevelToY(m.Level);
+            var marker = plot.Add.Marker(x, y);
             marker.Shape = ear == Ear.Right ? MarkerShape.OpenCircle : MarkerShape.Eks;
             marker.Size = (float)MarkerSize;
             marker.Color = colour;
@@ -50,9 +75,12 @@ public static class AudiogramPlotter
 
             if (m.Kind == MarkKind.NoResponse)
             {
-                // Conventional no-response arrow: down and outward (right ear to the left, left ear to the right).
-                var dx = ear == Ear.Right ? -4.0 : 4.0;
-                var arrow = plot.Add.Arrow(new Coordinates(x, m.Level + 1.5), new Coordinates(x + dx, m.Level + 8));
+                // No-response arrow from the symbol's lower corner, pointing down and outward
+                // (right ear to the left, left ear to the right). Never joined to the threshold line.
+                var dx = ear == Ear.Right ? -1.0 : 1.0;
+                var start = new Coordinates(x + (dx * 2), y - 2);
+                var end = new Coordinates(x + (dx * 6), y - 9);
+                var arrow = plot.Add.Arrow(start, end);
                 arrow.ArrowLineColor = colour;
                 arrow.ArrowFillColor = colour;
                 arrow.ArrowLineWidth = 2;
@@ -61,24 +89,6 @@ public static class AudiogramPlotter
                 arrow.ArrowheadLength = 10;
             }
         }
-
-        if (target is { } t && t.Ear == ear)
-        {
-            var tx = AudiogramGeometry.FrequencyToX(t.FrequencyHz);
-            var vline = plot.Add.VerticalLine(tx);
-            vline.Color = TargetColour.WithAlpha(0.8);
-            vline.LinePattern = LinePattern.Dashed;
-            vline.LineWidth = 1.5f;
-            var hline = plot.Add.HorizontalLine(t.Level);
-            hline.Color = TargetColour.WithAlpha(0.8);
-            hline.LinePattern = LinePattern.Dashed;
-            hline.LineWidth = 1.5f;
-            var pointer = plot.Add.Marker(tx, t.Level);
-            pointer.Shape = MarkerShape.OpenSquare;
-            pointer.Size = 26;
-            pointer.Color = TargetColour;
-            pointer.MarkerLineWidth = 3;
-        }
     }
 
     private static void ConfigureAxes(Plot plot)
@@ -86,7 +96,7 @@ public static class AudiogramPlotter
         var xTicks = new ScottPlot.TickGenerators.NumericManual();
         foreach (var hz in FrequencyPresets.Phase1)
         {
-            var label = hz >= 1000 ? (hz % 1000 == 0 ? $"{hz / 1000}k" : $"{hz / 1000.0:0.#}k") : hz.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var label = hz >= 1000 ? (hz % 1000 == 0 ? $"{hz / 1000}k" : $"{hz / 1000.0:0.#}k") : hz.ToString(CultureInfo.InvariantCulture);
             xTicks.AddMajor(AudiogramGeometry.FrequencyToX(hz), label);
         }
 
@@ -96,10 +106,10 @@ public static class AudiogramPlotter
         var yTicks = new ScottPlot.TickGenerators.NumericManual();
         for (var level = LevelScale.ChartTop; level <= LevelScale.ChartBottom; level += LevelScale.MajorGridSpacing)
         {
-            yTicks.AddMajor(level, level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            yTicks.AddMajor(AudiogramGeometry.LevelToY(level), level.ToString(CultureInfo.InvariantCulture));
         }
 
-        yTicks.AddMinor(LevelScale.MinorTickLevel);
+        yTicks.AddMinor(AudiogramGeometry.LevelToY(LevelScale.MinorTickLevel));
         plot.Axes.Left.TickGenerator = yTicks;
         plot.Axes.Left.Label.Text = LevelScale.UnitLabel;
 
@@ -108,12 +118,14 @@ public static class AudiogramPlotter
         plot.Grid.MinorLineColor = MinorGridColour.WithAlpha(0.35);
         plot.Grid.MinorLineWidth = 1;
 
-        // Level increases downwards: top = -10, bottom = 120.
+        // Normal (non-inverted) axis on negated levels: -10 at the top, 120 at the bottom.
         var xMin = AudiogramGeometry.FrequencyToX(FrequencyPresets.Phase1[0]) - XPadding;
         var xMax = AudiogramGeometry.FrequencyToX(FrequencyPresets.Phase1[^1]) + XPadding;
-        plot.Axes.SetLimits(xMin, xMax, LevelScale.ChartBottom + 2, LevelScale.ChartTop - 2);
+        var yBottom = AudiogramGeometry.LevelToY(LevelScale.ChartBottom + 2);
+        var yTop = AudiogramGeometry.LevelToY(LevelScale.ChartTop - 2);
+        plot.Axes.SetLimits(xMin, xMax, yBottom, yTop);
 
-        // Equal units on both axes: 20 dB vertical per octave horizontal.
+        // Equal units on both axes: 20 dB vertical per octave horizontal (BSA 10.1).
         plot.Axes.SquareUnits();
     }
 }
