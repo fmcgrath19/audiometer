@@ -4,8 +4,7 @@ Where the specification left room for interpretation, these choices were made. E
 
 1. **Line joining.** Thresholds in the same ear are joined in frequency order with straight solid lines,
    including across frequencies that were simply not tested (conventional audiogram practice).
-   The line is broken at any no-response, incomplete or unavailable point. *Open question:* should lines also
-   break across untested presets, to avoid any visual suggestion of a threshold there?
+   The line is broken at any no-response, incomplete or unavailable point. Confirmed by Frank on 11 December 2026.
 2. **Stale-target guard (S and N, and also incomplete/unavailable).** Any successful target move after a
    presentation invalidates it, even if the operator moves back. Each presentation supports one commit.
 3. **Target lock while presenting.** Navigation is refused while Space is held, rather than accepted silently.
